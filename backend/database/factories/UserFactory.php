@@ -30,6 +30,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => User::ROLE_ENSEIGNANT,
+            'statut' => User::STATUT_ACTIF,
         ];
     }
 
@@ -40,6 +42,33 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function etudiant(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => null,
+            'matricule' => 'ET'.fake()->unique()->numerify('#####'),
+            'role' => User::ROLE_ETUDIANT,
+            'statut' => User::STATUT_ACTIF,
+        ]);
+    }
+
+    public function importe(): static
+    {
+        return $this->etudiant()->state(fn (array $attributes) => [
+            'password' => null,
+            'statut' => User::STATUT_IMPORTE,
+        ]);
+    }
+
+    public function enAttente(): static
+    {
+        return $this->etudiant()->state(fn (array $attributes) => [
+            'statut' => User::STATUT_EN_ATTENTE,
+            'visage_vecteur' => [0.1, 0.2, 0.3],
+            'visage_enrole_le' => now(),
         ]);
     }
 }

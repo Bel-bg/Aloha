@@ -1,9 +1,193 @@
-@import 'tailwindcss';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+:root {
+    --creme: #fffae3;
+    --bleu-acier: #4f7496;
+    --bleu-clair: #a0c8ec;
+    --bleu-teinte: #d9e8f6;
+    --beige: #e6e3d8;
+    --jaune-pale: #f7efc0;
+    --encre: #111111;
+}
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+@layer base {
+    body {
+        background-color: var(--creme);
+        color: var(--encre);
+        font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+        font-size: 14px;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--encre);
+        outline-offset: 2px;
+    }
+
+    a {
+        color: inherit;
+    }
+}
+
+@layer components {
+    .panneau {
+        border-radius: 16px;
+        background-color: var(--bleu-clair);
+        padding: 20px;
+    }
+
+    .panneau-creme {
+        border-radius: 16px;
+        background-color: var(--creme);
+        padding: 20px;
+    }
+
+    .tableau {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .tableau thead th {
+        background-color: var(--bleu-acier);
+        color: var(--creme);
+        text-align: left;
+        font-weight: 600;
+        padding: 10px 12px;
+        white-space: nowrap;
+    }
+
+    .tableau tbody td {
+        padding: 10px 12px;
+        border-bottom: 1.5px solid var(--bleu-teinte);
+        vertical-align: middle;
+    }
+
+    .tableau tbody tr:nth-child(even) {
+        background-color: var(--bleu-teinte);
+    }
+
+    .pastille {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 3px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .pastille-a_l_heure {
+        background-color: var(--bleu-acier);
+        color: var(--creme);
+    }
+
+    .pastille-en_retard {
+        background-color: var(--jaune-pale);
+        color: var(--encre);
+    }
+
+    .pastille-a_verifier {
+        background-color: var(--bleu-clair);
+        color: var(--encre);
+        border: 1.5px solid var(--encre);
+    }
+
+    .pastille-refuse {
+        background-color: var(--encre);
+        color: var(--creme);
+    }
+
+    .pastille-neutre {
+        background-color: var(--beige);
+        color: var(--encre);
+    }
+
+    .bouton {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 999px;
+        background-color: var(--bleu-acier);
+        color: var(--creme);
+        padding: 8px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+    }
+
+    .bouton:hover {
+        background-color: var(--encre);
+    }
+
+    .bouton-clair {
+        background-color: var(--bleu-clair);
+        color: var(--encre);
+    }
+
+    .bouton-clair:hover {
+        background-color: var(--jaune-pale);
+        color: var(--encre);
+    }
+
+    .bouton-encre {
+        background-color: var(--encre);
+        color: var(--creme);
+    }
+
+    .bouton-encre:hover {
+        background-color: var(--bleu-acier);
+    }
+
+    .champ {
+        width: 100%;
+        border: none;
+        border-bottom: 1.5px solid var(--encre);
+        background-color: transparent;
+        padding: 8px 2px;
+        font-size: 16px;
+        color: var(--encre);
+    }
+
+    .champ:focus {
+        outline: none;
+        border-bottom-width: 2px;
+    }
+
+    .etiquette {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 4px;
+    }
+
+    .lien-nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 999px;
+        padding: 9px 16px;
+        color: var(--creme);
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .lien-nav:hover {
+        background-color: rgba(255, 250, 227, 0.16);
+    }
+
+    .lien-nav-actif {
+        background-color: var(--jaune-pale);
+        color: var(--encre);
+        font-weight: 600;
+    }
+
+    .lien-nav-actif:hover {
+        background-color: var(--jaune-pale);
+    }
 }
