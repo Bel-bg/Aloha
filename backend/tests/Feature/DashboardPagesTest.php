@@ -107,4 +107,33 @@ class DashboardPagesTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
     }
+
+    public function test_la_grille_de_presences_affiche_les_couleurs(): void
+    {
+        Pointage::create([
+            'creneau_id' => $this->creneau->id,
+            'date' => now()->toDateString(),
+            'user_id' => $this->etudiant->id,
+            'device_id' => 'device-1',
+            'latitude' => 6.3703,
+            'longitude' => 2.3912,
+            'precision_m' => 10,
+            'distance_m' => 2,
+            'score_visage' => 0.9,
+            'statut' => Pointage::STATUT_A_L_HEURE,
+            'source' => Pointage::SOURCE_APP,
+            'heure_arrivee' => now(),
+        ]);
+
+        $autre = User::factory()->enAttente()->create();
+        $autre->cours()->attach($this->creneau->cours_id);
+
+        $this->actingAs($this->enseignant)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Grille de présences')
+            ->assertSee('carre-vert', false)
+            ->assertSee('carre-rouge', false)
+            ->assertSee('carre-gris', false);
+    }
 }

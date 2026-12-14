@@ -190,4 +190,28 @@
     .lien-nav-actif:hover {
         background-color: var(--jaune-pale);
     }
+
+    .carre-presence {
+        display: block;
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        border-radius: 3px;
+    }
+
+    .carre-vert {
+        background-color: #8ac995;
+    }
+
+    .carre-jaune {
+        background-color: #f2d16b;
+    }
+
+    .carre-rouge {
+        background-color: #e37b7b;
+    }
+
+    .carre-gris {
+        background-color: var(--beige);
+    }
 }
