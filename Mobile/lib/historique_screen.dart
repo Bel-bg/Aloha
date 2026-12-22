@@ -39,7 +39,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
     }
   }
 
-  void openDetailsScreen() {
+  void _openDetailsScreen() {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -277,4 +277,37 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
       ),
     );
   }
+}
+
+class _WaveLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF3A4F66).withOpacity(0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    final path = Path()..moveTo(0, size.height / 2);
+    const waveWidth = 45.0;
+
+    for (double x = 0; x < size.width; x += waveWidth) {
+      path.quadraticBezierTo(
+        x + waveWidth / 4,
+        0,
+        x + waveWidth / 2,
+        size.height / 2,
+      );
+
+      path.quadraticBezierTo(
+        x + (3 * waveWidth) / 4,
+        size.height,
+        x + waveWidth,
+        size.height / 2,
+      );
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
