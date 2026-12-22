@@ -51,7 +51,36 @@ class _AlohaFormViewState extends State<AlohaFormView> {
     super.dispose();
   }
 
-  void _next() => Navigator.of(context).pushNamed(widget.nextRoute);
+  /// Contrôle la saisie avant de passer à l'écran suivant : un champ vide ou
+  /// une adresse e-mail invalide bloque la navigation.
+  String? _validate(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return 'Champ obligatoire';
+    if (widget.keyboardType == TextInputType.emailAddress &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+      return 'E-mail invalide';
+    }
+    return null;
+  }
+
+  void _next() {
+    final error = _validate(_controller.text);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(error),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.ink,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.of(context).pushNamed(widget.nextRoute);
+  }
 
   @override
   Widget build(BuildContext context) {

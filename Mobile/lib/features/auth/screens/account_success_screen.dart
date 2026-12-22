@@ -4,13 +4,14 @@ import '../../../core/layout/aloha_metrics.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/aloha_screen_shell.dart';
 import '../../../core/widgets/mascot.dart';
+import '../../../superwall_setup.dart';
 
 /// Écran « Success » : la mascotte avec son sifflet et le bouton « Mon Compte ».
 class AccountSuccessScreen extends StatelessWidget {
   const AccountSuccessScreen({super.key});
 
   void _goToAccount(BuildContext context) {
-    Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/accueil', (route) => false);
   }
 
   @override
@@ -30,6 +31,11 @@ class AccountSuccessScreen extends StatelessWidget {
 
         return Stack(
           children: [
+            Positioned(
+              top: h * 0.03,
+              right: w * 0.04,
+              child: const SuperwallUpgradeButton(),
+            ),
             alohaSquare(
               canvas: canvas,
               widthFactor: AlohaMetrics.partyMascotWidth,

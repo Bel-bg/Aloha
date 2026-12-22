@@ -1,16 +1,13 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:aloha/app.dart';
+import 'package:aloha/core/widgets/aloha_screen_shell.dart';
+import 'package:aloha/core/widgets/mascot.dart';
 
 void main() {
-  testWidgets('parcours des écrans bleus de la maquette', (tester) async {
+  testWidgets('parcours complet : splash, auth, succès, accueil, détails', (
+    tester,
+  ) async {
     await tester.pumpWidget(const AlohaApp());
 
     // Splash
@@ -26,16 +23,19 @@ void main() {
 
     // Nom
     expect(find.text('entrer votre nom'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Belmonde');
     await tester.tap(find.byKey(const Key('nextButton')));
     await tester.pumpAndSettle();
 
     // Email
     expect(find.text('exemple@gmail.com'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'belmonde@aloha.cm');
     await tester.tap(find.byKey(const Key('nextButton')));
     await tester.pumpAndSettle();
 
     // Mot de passe
     expect(find.text('*************'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'secret123');
     await tester.tap(find.byKey(const Key('nextButton')));
     await tester.pumpAndSettle();
 
@@ -48,11 +48,55 @@ void main() {
     expect(find.text('Mon Compte'), findsOneWidget);
     await tester.tap(find.byKey(const Key('monCompteButton')));
     await tester.pumpAndSettle();
+
+    // Accueil (historique)
+    expect(find.text('Historique de Présence'), findsOneWidget);
     expect(find.text('aloha'), findsOneWidget);
+
+    // Accueil -> détails du cours
+    await tester.tap(find.text('L'));
+    await tester.pumpAndSettle();
+    expect(find.text('Algorithmique'), findsOneWidget);
+
+    // Retour à l'accueil
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Historique de Présence'), findsOneWidget);
   });
 
-  testWidgets('les écrans gardent l\'alignement de la maquette en fenêtre bureau',
-      (tester) async {
+  testWidgets('un champ obligatoire vide bloque le passage à l\'écran suivant', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const AlohaApp());
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.pushNamed('/matricule');
+    await tester.pumpAndSettle();
+
+    // Champ vide : on reste sur l'écran et un message s'affiche.
+    await tester.tap(find.byKey(const Key('nextButton')));
+    await tester.pump();
+    expect(find.text('Champ obligatoire'), findsOneWidget);
+    expect(find.text('matricule'), findsOneWidget);
+
+    // E-mail invalide : bloqué aussi.
+    navigator.pushNamed('/email');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'pas-un-email');
+    await tester.tap(find.byKey(const Key('nextButton')));
+    await tester.pump();
+    expect(find.text('E-mail invalide'), findsOneWidget);
+    expect(find.text('exemple@gmail.com'), findsOneWidget);
+
+    // E-mail valide : on passe au mot de passe.
+    await tester.enterText(find.byType(TextField), 'belmonde@aloha.cm');
+    await tester.tap(find.byKey(const Key('nextButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('*************'), findsOneWidget);
+  });
+
+  testWidgets('les écrans gardent l\'alignement de la maquette en fenêtre bureau', (
+    tester,
+  ) async {
     // Fenêtre presque carrée comme un navigateur de bureau : la scène doit
     // rester au format téléphone (440 × 956), centrée, sans chevauchement.
     tester.view.physicalSize = const Size(1000, 800);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DetailsCoursScreen extends StatefulWidget {
   final int selectedDayIndex;
@@ -150,7 +150,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: Colors.black.withOpacity(0.05),
+                                      color: Colors.black.withValues(alpha: 0.05),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -209,7 +209,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                             width: 42,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: primaryDark.withOpacity(0.5),
+                              color: primaryDark.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -218,7 +218,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                         Expanded(
                           child: ListView.separated(
                             itemCount: _courses.length,
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               final course = _courses[index];
@@ -248,7 +248,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4A607A).withOpacity(0.25),
+                      color: const Color(0xFF4A607A).withValues(alpha: 0.25),
                       shape: BoxShape.circle,
                     ),
                     child: Container(
@@ -286,6 +286,7 @@ class _CourseCard extends StatelessWidget {
     required this.status,
   });
 
+  @override
   Widget build(BuildContext context) {
     IconData icon;
     Color iconColor;
@@ -350,7 +351,7 @@ class _WaveLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF3A4F66).withOpacity(0.5)
+      ..color = const Color(0xFF3A4F66).withValues(alpha: 0.5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     final path = Path()..moveTo(0, size.height / 2);

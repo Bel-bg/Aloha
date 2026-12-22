@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'details_cours_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HistoriqueScreen extends StatefulWidget {
   const HistoriqueScreen({super.key});
@@ -40,13 +39,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
   }
 
   void _openDetailsScreen() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            DetailsCoursScreen(selectedDayIndex: _selectedDayIndex),
-      ),
-    );
+    Navigator.of(context).pushNamed('/details', arguments: _selectedDayIndex);
   }
 
   @override
@@ -57,7 +50,9 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            Column(
+            SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 110),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 12),
@@ -165,7 +160,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: Colors.black.withOpacity(0.05),
+                                      color: Colors.black.withValues(alpha: 0.05),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -240,6 +235,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
                 ),
               ],
             ),
+            ),
 
             //Bouton Central  bas
             Positioned(
@@ -252,7 +248,7 @@ class _HistoriqueScreenState extends State<HistoriqueScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4A607A).withOpacity(0.25),
+                      color: const Color(0xFF4A607A).withValues(alpha: 0.25),
                       shape: BoxShape.circle,
                     ),
                     child: Container(
@@ -283,7 +279,7 @@ class _WaveLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF3A4F66).withOpacity(0.5)
+      ..color = const Color(0xFF3A4F66).withValues(alpha: 0.5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
