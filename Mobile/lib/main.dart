@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'core/storage/app_storage.dart';
 import 'superwall_setup.dart';

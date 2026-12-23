@@ -30,6 +30,10 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // R8/ressources désactivés : évite les suppressions de classes
+            // utilisées par réflexion (plugins natifs) qui font planter l'APK.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
