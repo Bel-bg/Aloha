@@ -71,7 +71,7 @@ Ensuite :
 
 ### Seeder
 
-Le `DatabaseSeeder` crée l'enseignant (nom, email, mot de passe lus depuis le `.env`) avec le rôle `enseignant` et le statut `actif`, ainsi que la salle unique.
+Le `DatabaseSeeder` crée l'enseignant (nom, email, mot de passe lus depuis le `.env`) avec le rôle `enseignant` et le statut `actif`, ainsi que la salle unique. Il appelle aussi `EtudiantDemoSeeder` : compte actif FIODE Bel (matricule `10584925`, mot de passe `aloha2026`), appareil lié (`APPAREIL_DEMO_ID`, par défaut celui de l'app de bureau), 5 cours, emploi du temps du lundi au vendredi et pointages sur 10 semaines (à l'heure, en retard, à vérifier, refusés, absences). Ce seeder peut être relancé seul : `php artisan db:seed --class=EtudiantDemoSeeder`.
 
 ## 5. Comptes, rôles et statuts
 

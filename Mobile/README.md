@@ -165,24 +165,38 @@ mobile/
 
 Prérequis : Flutter, Android Studio (SDK Android et un émulateur ou un téléphone en débogage USB).
 
-### Avec l'interface (le plus simple)
+### Backend en ligne (par défaut)
 
-- **Android Studio** : ouvrir le dossier `mobile`, choisir l'appareil en haut, puis `Run > Edit Configurations`, champ « Additional run args » : `--dart-define=API_URL=http://10.0.2.2:8000/api`. Ensuite le bouton Run.
-- **VS Code** : ajouter l'argument dans `.vscode/launch.json` (`"args": ["--dart-define=API_URL=http://10.0.2.2:8000/api"]`), puis F5.
-
-### En ligne de commande
+L'app utilise le backend déployé sur Wasmer : `https://aloha-api.wasmer.app/api`. Rien à lancer côté PC.
 
 ```bash
-cd mobile
+cd Mobile
 flutter pub get
-flutter run --dart-define=API_URL=http://10.0.2.2:8000/api
+flutter run -d android
 ```
 
-Adresse de l'API :
+### Backend local (développement)
 
-- Émulateur Android : `10.0.2.2` désigne le PC hôte.
-- Vrai téléphone : l'adresse IP du PC sur le Wi-Fi, avec le serveur lancé par `php artisan serve --host=0.0.0.0`. Téléphone et PC sur le même réseau.
-- En développement, le HTTP en clair demande `android:usesCleartextTraffic="true"` dans le manifeste de **debug** uniquement. Jamais en production.
+Pour utiliser le backend Laravel du PC, lance-le sur toutes les interfaces :
+
+```bash
+cd backend
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Puis passe l'adresse à l'app avec `--dart-define=API_BASE_URL=...` :
+
+- Émulateur Android : `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api` (`10.0.2.2` désigne le PC hôte).
+- Vrai téléphone sur le même Wi-Fi : `--dart-define=API_BASE_URL=http://ADRESSE_IP_DU_PC:8000/api` (par exemple `http://10.18.4.40:8000/api`). Vérifie l'IP avec `ip -4 addr`.
+- En développement, le HTTP en clair demande `android:usesCleartextTraffic="true"` dans le manifeste. Il est déjà activé dans `android/app/src/main/AndroidManifest.xml`. Jamais en production.
+
+### Appareil lié au compte
+
+La connexion refuse un appareil non lié au compte (`APPAREIL_NON_LIE`). Un nouveau téléphone qui s'inscrit est lié automatiquement. Pour se connecter avec le compte de démo `10584925` depuis un autre appareil, impose l'identifiant d'appareil lié par le seeder :
+
+```bash
+flutter run -d android --dart-define=DEVICE_ID=aloha-6cd45ad5fba39763
+```
 
 Le pointage, la caméra et la position se testent sur un vrai téléphone.
 

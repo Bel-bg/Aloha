@@ -12,6 +12,7 @@ class AlohaInput extends StatelessWidget {
     required this.style,
     required this.onSubmitted,
     this.obscureText = false,
+    this.enabled = true,
     this.keyboardType,
     this.textInputAction = TextInputAction.next,
     this.textCapitalization = TextCapitalization.none,
@@ -22,6 +23,9 @@ class AlohaInput extends StatelessWidget {
   final TextStyle style;
   final VoidCallback onSubmitted;
   final bool obscureText;
+
+  /// Faux pendant un appel réseau : la saisie est bloquée.
+  final bool enabled;
   final TextInputType? keyboardType;
   final TextInputAction textInputAction;
   final TextCapitalization textCapitalization;
@@ -30,6 +34,7 @@ class AlohaInput extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      enabled: enabled,
       obscureText: obscureText,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
@@ -58,16 +63,25 @@ class AlohaInput extends StatelessWidget {
 
 /// Bouton rond bleu encre avec une flèche crème, à droite du trait de champ.
 class ArrowCircleButton extends StatelessWidget {
-  const ArrowCircleButton({super.key, required this.diameter, required this.onTap});
+  const ArrowCircleButton({
+    super.key,
+    required this.diameter,
+    required this.onTap,
+    this.loading = false,
+  });
 
   final double diameter;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// Vrai pendant un appel réseau : la flèche laisse place à un indicateur et
+  /// le bouton n'est plus cliquable.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Suivant',
+      label: loading ? 'Chargement' : 'Suivant',
       child: SizedBox(
         width: diameter,
         height: diameter,
@@ -78,16 +92,25 @@ class ArrowCircleButton extends StatelessWidget {
           child: InkWell(
             key: const Key('nextButton'),
             customBorder: const CircleBorder(),
-            onTap: onTap,
+            onTap: loading ? null : onTap,
             child: Center(
-              child: Transform.translate(
-                offset: Offset(diameter * 0.010, -diameter * 0.006),
-                child: SizedBox(
-                  width: diameter * 0.634,
-                  height: diameter * 0.380,
-                  child: const CustomPaint(painter: _ArrowPainter()),
-                ),
-              ),
+              child: loading
+                  ? SizedBox(
+                      width: diameter * 0.45,
+                      height: diameter * 0.45,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.cream,
+                      ),
+                    )
+                  : Transform.translate(
+                      offset: Offset(diameter * 0.010, -diameter * 0.006),
+                      child: SizedBox(
+                        width: diameter * 0.634,
+                        height: diameter * 0.380,
+                        child: const CustomPaint(painter: _ArrowPainter()),
+                      ),
+                    ),
             ),
           ),
         ),

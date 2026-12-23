@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/api/aloha_api.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/layout/aloha_metrics.dart';
+import '../../../core/session/user_session.dart';
+import '../../../core/storage/app_storage.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/aloha_screen_shell.dart';
 import '../../../core/widgets/arrow_field.dart';
@@ -14,7 +18,7 @@ class AlohaFormView extends StatefulWidget {
     required this.pose,
     required this.hint,
     required this.fieldKey,
-    required this.nextRoute,
+    this.nextRoute,
     required this.fontSizeFactor,
     required this.baselineFactor,
     required this.fieldPadX,
@@ -22,12 +26,22 @@ class AlohaFormView extends StatefulWidget {
     this.textInputAction = TextInputAction.next,
     this.textCapitalization = TextCapitalization.none,
     this.obscureText = false,
+    this.onValidated,
+    this.onSubmit,
+    this.flowLabel,
+    this.stepLabel,
+    this.switchText,
+    this.switchRoute,
+    this.showBack = true,
   });
 
   final MascotPose pose;
   final String hint;
   final Key fieldKey;
-  final String nextRoute;
+
+  /// Route ouverte après validation du champ. Nulle quand [onSubmit] gère
+  /// elle-même la navigation (inscription, connexion).
+  final String? nextRoute;
   final double fontSizeFactor;
   final double baselineFactor;
 
@@ -38,12 +52,34 @@ class AlohaFormView extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final bool obscureText;
 
+  /// Appelé avec la valeur saisie quand elle est valide, juste avant de
+  /// passer à l'écran suivant.
+  final void Function(String value)? onValidated;
+
+  /// Appel réseau de l'étape. Renvoie un message d'erreur à afficher, ou
+  /// `null` si tout s'est bien passé. La navigation est alors à sa charge.
+  final Future<String?> Function(String value, BuildContext context)? onSubmit;
+
+  /// Nom du parcours affiché sous le champ : « Inscription » ou « Connexion ».
+  final String? flowLabel;
+
+  /// Étape en cours dans le parcours, par exemple « Étape 1 sur 4 • Matricule ».
+  final String? stepLabel;
+
+  /// Lien vers l'autre parcours : « Déjà un compte ? Se connecter ».
+  final String? switchText;
+  final String? switchRoute;
+
+  /// Affiche la flèche de retour en haut à gauche.
+  final bool showBack;
+
   @override
   State<AlohaFormView> createState() => _AlohaFormViewState();
 }
 
 class _AlohaFormViewState extends State<AlohaFormView> {
   final _controller = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -63,23 +99,54 @@ class _AlohaFormViewState extends State<AlohaFormView> {
     return null;
   }
 
-  void _next() {
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.ink,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+  }
+
+  Future<void> _next() async {
+    if (_busy) return;
     final error = _validate(_controller.text);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..removeCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(error),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: AppColors.ink,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      _showError(error);
       return;
     }
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    Navigator.of(context).pushNamed(widget.nextRoute);
+
+    final value = _controller.text.trim();
+
+    if (widget.onSubmit != null) {
+      setState(() => _busy = true);
+      String? serverError;
+      try {
+        serverError = await widget.onSubmit!(value, context);
+      } on ApiException catch (e) {
+        serverError = e.userMessage;
+      } catch (_) {
+        serverError = 'Une erreur est survenue. Réessayez.';
+      }
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (serverError != null) {
+        _showError(serverError);
+        return;
+      }
+    }
+
+    widget.onValidated?.call(value);
+
+    final route = widget.nextRoute;
+    if (route != null && mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      Navigator.of(context).pushNamed(route);
+    }
   }
 
   @override
@@ -99,7 +166,8 @@ class _AlohaFormViewState extends State<AlohaFormView> {
         final button = w * AlohaMetrics.arrowDiameter;
         final underlineLeft = w * AlohaMetrics.fieldLeft;
         final fieldLeft = underlineLeft + w * widget.fieldPadX;
-        final fieldRight = w * AlohaMetrics.arrowCenterX - button / 2 - w * 0.015;
+        final fieldRight =
+            w * AlohaMetrics.arrowCenterX - button / 2 - w * 0.015;
         final fieldTop =
             h * widget.baselineFactor -
             AlohaMetrics.pangolinBaselineRatio * fontSize;
@@ -135,6 +203,7 @@ class _AlohaFormViewState extends State<AlohaFormView> {
                 keyboardType: widget.keyboardType,
                 textInputAction: widget.textInputAction,
                 textCapitalization: widget.textCapitalization,
+                enabled: !_busy,
                 onSubmitted: _next,
               ),
             ),
@@ -144,8 +213,96 @@ class _AlohaFormViewState extends State<AlohaFormView> {
               top: h * AlohaMetrics.arrowCenterY - button / 2,
               width: button,
               height: button,
-              child: ArrowCircleButton(diameter: button, onTap: _next),
+              child: ArrowCircleButton(
+                diameter: button,
+                onTap: _next,
+                loading: _busy,
+              ),
             ),
+            if (widget.showBack)
+              Positioned(
+                left: w * 0.015,
+                top: h * 0.012,
+                child: IconButton(
+                  key: const Key('backButton'),
+                  tooltip: 'Retour',
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints.tightFor(
+                    width: w * 0.12,
+                    height: w * 0.12,
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).maybePop(),
+                  icon: Icon(
+                    Icons.arrow_back_rounded,
+                    color: AppColors.ink,
+                    size: w * 0.075,
+                  ),
+                ),
+              ),
+            // Parcours en cours : inscription ou connexion, étape et lien vers
+            // l'autre parcours.
+            if (widget.flowLabel != null)
+              Positioned(
+                left: w * 0.06,
+                right: w * 0.06,
+                top: h * 0.69,
+                child: Column(
+                  children: [
+                    Text(
+                      widget.flowLabel!,
+                      key: const Key('flowTitle'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Pangolin',
+                        fontSize: w * 0.068,
+                        height: 1.0,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    if (widget.stepLabel != null) ...[
+                      SizedBox(height: h * 0.01),
+                      Text(
+                        widget.stepLabel!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Pangolin',
+                          fontSize: w * 0.038,
+                          color: AppColors.ink.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ],
+                    if (widget.switchText != null &&
+                        widget.switchRoute != null) ...[
+                      SizedBox(height: h * 0.012),
+                      TextButton(
+                        key: const Key('switchFlowButton'),
+                        onPressed: _busy
+                            ? null
+                            : () {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).hideCurrentSnackBar();
+                                Navigator.of(
+                                  context,
+                                ).pushNamed(widget.switchRoute!);
+                              },
+                        child: Text(
+                          widget.switchText!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Pangolin',
+                            fontSize: w * 0.036,
+                            color: AppColors.ink,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
           ],
         );
       },
@@ -167,6 +324,11 @@ class MatriculeScreen extends StatelessWidget {
       fontSizeFactor: AlohaMetrics.fieldFontSize,
       baselineFactor: AlohaMetrics.fieldBaselineY,
       fieldPadX: AlohaMetrics.fieldPadX,
+      onValidated: saveMatricule,
+      flowLabel: 'Inscription',
+      stepLabel: 'Étape 1 sur 4 • Matricule',
+      switchText: 'Déjà un compte ? Se connecter',
+      switchRoute: '/connexion',
     );
   }
 }
@@ -186,6 +348,11 @@ class NomScreen extends StatelessWidget {
       baselineFactor: AlohaMetrics.fieldBaselineY,
       fieldPadX: AlohaMetrics.fieldPadX,
       textCapitalization: TextCapitalization.words,
+      onValidated: saveNom,
+      flowLabel: 'Inscription',
+      stepLabel: 'Étape 2 sur 4 • Nom',
+      switchText: 'Déjà un compte ? Se connecter',
+      switchRoute: '/connexion',
     );
   }
 }
@@ -205,26 +372,57 @@ class EmailScreen extends StatelessWidget {
       baselineFactor: AlohaMetrics.emailBaselineY,
       fieldPadX: AlohaMetrics.fieldPadX,
       keyboardType: TextInputType.emailAddress,
+      onValidated: saveEmail,
+      flowLabel: 'Inscription',
+      stepLabel: 'Étape 3 sur 4 • E-mail',
+      switchText: 'Déjà un compte ? Se connecter',
+      switchRoute: '/connexion',
     );
   }
 }
 
-/// Écran « getPassword » : saisie du mot de passe.
+/// Écran « getPassword » : mot de passe, puis activation du compte importé
+/// via `POST /api/register`.
 class PasswordScreen extends StatelessWidget {
   const PasswordScreen({super.key});
 
+  Future<String?> _inscrire(String password, BuildContext context) async {
+    if (password.length < 8) {
+      return 'Le mot de passe doit contenir au moins 8 caractères.';
+    }
+    final session = UserSession.instance;
+    final result = await AlohaApi.instance.register(
+      matricule: session.matricule,
+      nom: session.nom,
+      email: session.email,
+      password: password,
+    );
+    await AppStorage.instance.saveToken(result.token);
+    session.applyUser(result.user);
+    if (context.mounted) {
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil(session.routeApresConnexion, (route) => false);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return const AlohaFormView(
+    return AlohaFormView(
       pose: MascotPose.shy,
       hint: '*************',
-      fieldKey: Key('passwordField'),
-      nextRoute: '/scan',
+      fieldKey: const Key('passwordField'),
       fontSizeFactor: AlohaMetrics.passwordFontSize,
       baselineFactor: AlohaMetrics.passwordBaselineY,
       fieldPadX: AlohaMetrics.passwordPadX,
       obscureText: true,
       textInputAction: TextInputAction.done,
+      onSubmit: _inscrire,
+      flowLabel: 'Inscription',
+      stepLabel: 'Étape 4 sur 4 • Mot de passe',
+      switchText: 'Déjà un compte ? Se connecter',
+      switchRoute: '/connexion',
     );
   }
 }

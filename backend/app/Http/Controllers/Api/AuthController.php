@@ -56,6 +56,7 @@ class AuthController extends Controller
         }
 
         $etudiant->password = $donnees['password'];
+        $etudiant->email = $donnees['email'] ?? null;
         $etudiant->statut = User::STATUT_VISAGE_REQUIS;
         $etudiant->save();
 

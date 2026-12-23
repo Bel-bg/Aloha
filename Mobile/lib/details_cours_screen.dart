@@ -1,5 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/api/aloha_api.dart';
+import 'core/api/api_exception.dart';
+import 'core/api/models.dart';
+import 'core/attendance/attendance_week.dart';
+import 'core/session/auth_guard.dart';
+import 'core/session/user_session.dart';
+import 'core/widgets/aloha_feedback.dart';
+
+/// Détails des cours d'un jour : les séances du jour (`GET /api/seances/
+/// aujourdhui`) ou les pointages de l'historique (`GET /api/me/historique`).
 class DetailsCoursScreen extends StatefulWidget {
   final int selectedDayIndex;
 
@@ -11,45 +21,104 @@ class DetailsCoursScreen extends StatefulWidget {
 
 class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
   late int _selectedDayIndex;
+  late final List<AttendanceDay> _weekDays = currentWeekDays();
 
-  final List<Map<String, String>> _weekDays = [
-    {'num': '22', 'day': 'L'},
-    {'num': '23', 'day': 'M'},
-    {'num': '24', 'day': 'M'},
-    {'num': '25', 'day': 'J'},
-    {'num': '26', 'day': 'V'},
-    {'num': '27', 'day': 'S'},
-    {'num': '28', 'day': 'D'},
-  ];
-
-  final List<Map<String, dynamic>> _courses = [
-    {
-      'title': 'Algorithmique',
-      'subtitle': 'Arrivée : 07h55 • Présent',
-      'status': 'present',
-    },
-    {
-      'title': 'Base de données',
-      'subtitle': 'Arrivée : 08h14 • Retard',
-      'status': 'late',
-    },
-    {
-      'title': 'Programmation Web',
-      'subtitle': 'Arrivée : 10h00 • Présent',
-      'status': 'present',
-    },
-    {'title': 'Architecture Réseau', 'subtitle': 'Absent', 'status': 'absent'},
-  ];
+  bool _chargement = true;
+  String? _erreur;
+  List<_LigneCours> _cours = const [];
 
   @override
   void initState() {
     super.initState();
     _selectedDayIndex = widget.selectedDayIndex;
+    _charger();
+  }
+
+  static bool _memeJour(DateTime? a, DateTime b) =>
+      a != null && a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Future<void> _charger() async {
+    if (!mounted) return;
+    setState(() {
+      _chargement = true;
+      _erreur = null;
+    });
+    final date = _weekDays[_selectedDayIndex].date;
+    final estAujourdhui = _memeJour(DateTime.now(), date);
+
+    try {
+      final lignes = <_LigneCours>[];
+      if (estAujourdhui) {
+        final seances = await AlohaApi.instance.seancesAujourdhui();
+        for (final s in seances) {
+          final statut = s.pointageStatut;
+          final heure = s.pointageHeure != null
+              ? DateTime.tryParse(s.pointageHeure!)?.toLocal()
+              : null;
+          final String sousTitre;
+          if (statut == null) {
+            sousTitre = '${s.debut} - ${s.fin} • Non pointé';
+          } else {
+            final h = heure == null
+                ? ''
+                : ' ${heure.hour.toString().padLeft(2, '0')}:${heure.minute.toString().padLeft(2, '0')}';
+            sousTitre = 'Arrivée :$h • ${libelleStatut(statut)}';
+          }
+          lignes.add(
+            _LigneCours(
+              title: s.cours,
+              subtitle: sousTitre,
+              status: _statutCarte(statut),
+            ),
+          );
+        }
+      } else {
+        final historique = await AlohaApi.instance.historique();
+        for (final p in historique.where((p) => _memeJour(p.date, date))) {
+          lignes.add(
+            _LigneCours(
+              title: p.cours,
+              subtitle: 'Arrivée : ${p.heureArriveeLabel} • ${libelleStatut(p.statut)}',
+              status: _statutCarte(p.statut),
+            ),
+          );
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _cours = lignes;
+        _chargement = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      if (error is ApiException && await gererErreurAuth(context, error)) {
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _erreur = messageErreur(error);
+        _chargement = false;
+      });
+    }
+  }
+
+  String _statutCarte(String? statut) {
+    switch (statut) {
+      case 'a_l_heure':
+        return 'present';
+      case 'en_retard':
+      case 'a_verifier':
+        return 'late';
+      default:
+        return 'absent';
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     const primaryDark = Color(0xFF3A4F66);
+    final session = UserSession.instance;
+    final name = session.nom.isEmpty ? '—' : session.nom;
 
     return Scaffold(
       body: SafeArea(
@@ -79,31 +148,41 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Elève + Mascotte
+                // Élève + retour
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Élève',
                             style: TextStyle(
                               fontSize: 13,
                               color: Color(0xFF6B7A8C),
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
-                            'Belmonde',
-                            style: TextStyle(
+                            name,
+                            style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF1E293B),
                             ),
                           ),
+                          if (session.matricule.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              session.matricule,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       GestureDetector(
@@ -138,6 +217,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                       return GestureDetector(
                         onTap: () {
                           setState(() => _selectedDayIndex = index);
+                          _charger();
                         },
                         child: Container(
                           width: 42,
@@ -150,7 +230,9 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.05),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.05,
+                                      ),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -160,7 +242,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                           child: Column(
                             children: [
                               Text(
-                                _weekDays[index]['num']!,
+                                _weekDays[index].number,
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: isSelected
@@ -171,7 +253,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                _weekDays[index]['day']!,
+                                _weekDays[index].label,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: isSelected
@@ -215,21 +297,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        Expanded(
-                          child: ListView.separated(
-                            itemCount: _courses.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final course = _courses[index];
-                              return _CourseCard(
-                                title: course['title'],
-                                subtitle: course['subtitle'],
-                                status: course['status'],
-                              );
-                            },
-                          ),
-                        ),
+                        Expanded(child: _contenu()),
                       ],
                     ),
                   ),
@@ -237,7 +305,7 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
               ],
             ),
 
-            // Bouton central bas
+            // Bouton central bas : retour à l'accueil.
             Positioned(
               bottom: 24,
               left: 0,
@@ -273,6 +341,62 @@ class _DetailsCoursScreenState extends State<DetailsCoursScreen> {
       ),
     );
   }
+
+  Widget _contenu() {
+    if (_chargement) {
+      return const AlohaLoading(
+        label: 'Chargement des cours...',
+        color: Color(0xFF3A4F66),
+      );
+    }
+    if (_erreur != null) {
+      return AlohaErrorView(
+        message: _erreur!,
+        onRetry: _charger,
+        retryKey: const Key('retryDetailsButton'),
+        color: const Color(0xFF1E293B),
+      );
+    }
+    if (_cours.isEmpty) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.event_busy_rounded, size: 36, color: Color(0xFF3A4F66)),
+            SizedBox(height: 8),
+            Text(
+              'Aucun cours ce jour.',
+              style: TextStyle(fontSize: 14, color: Color(0xFF334155)),
+            ),
+          ],
+        ),
+      );
+    }
+    return ListView.separated(
+      itemCount: _cours.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final course = _cours[index];
+        return _CourseCard(
+          title: course.title,
+          subtitle: course.subtitle,
+          status: course.status,
+        );
+      },
+    );
+  }
+}
+
+class _LigneCours {
+  const _LigneCours({
+    required this.title,
+    required this.subtitle,
+    required this.status,
+  });
+
+  final String title;
+  final String subtitle;
+  final String status;
 }
 
 class _CourseCard extends StatelessWidget {
@@ -320,26 +444,28 @@ class _CourseCard extends StatelessWidget {
             child: Icon(icon, color: iconColor, size: 24),
           ),
           const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E293B),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF334155),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF334155),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

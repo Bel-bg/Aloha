@@ -40,8 +40,8 @@ Route::middleware(['auth', 'role:enseignant'])->group(function () {
     Route::get('/salle', [SalleController::class, 'edit'])->name('salle.edit');
     Route::put('/salle', [SalleController::class, 'update'])->name('salle.update');
     Route::post('/salle/qr/regenerer', [SalleController::class, 'regenerer'])->name('salle.regenerer');
-    Route::get('/salle/qr.svg', [SalleController::class, 'qr'])->name('salle.qr');
-    Route::get('/salle/qr.pdf', [SalleController::class, 'qrPdf'])->name('salle.qr.pdf');
+    Route::get('/salle/qr-image', [SalleController::class, 'qr'])->name('salle.qr');
+    Route::get('/salle/qr-pdf', [SalleController::class, 'qrPdf'])->name('salle.qr.pdf');
 
     Route::get('/emploi-du-temps', [CreneauController::class, 'index'])->name('creneaux.index');
     Route::post('/emploi-du-temps', [CreneauController::class, 'store'])->name('creneaux.store');
@@ -60,9 +60,9 @@ Route::middleware(['auth', 'role:enseignant'])->group(function () {
     Route::post('/anomalies/{anomalie}/traiter', [AnomalieController::class, 'traiter'])->name('anomalies.traiter');
 
     Route::get('/exports', [ExportController::class, 'index'])->name('exports.index');
-    Route::get('/exports/presences.csv', [ExportController::class, 'presencesCsv'])->name('exports.presences.csv');
-    Route::get('/exports/presences.pdf', [ExportController::class, 'presencesPdf'])->name('exports.presences.pdf');
-    Route::get('/exports/etudiants.csv', [ExportController::class, 'etudiantsCsv'])->name('exports.etudiants.csv');
+    Route::get('/exports/presences-csv', [ExportController::class, 'presencesCsv'])->name('exports.presences.csv');
+    Route::get('/exports/presences-pdf', [ExportController::class, 'presencesPdf'])->name('exports.presences.pdf');
+    Route::get('/exports/etudiants-csv', [ExportController::class, 'etudiantsCsv'])->name('exports.etudiants.csv');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

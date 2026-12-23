@@ -3,18 +3,62 @@
         <div class="rounded-panneau bg-clair">
             <h2 class="mb-2 text-[20px] font-semibold">Coordonnées de la salle</h2>
             <p class="mb-4 text-[12px]">
-                Clic droit sur le point voulu dans Google Maps, copier les coordonnées, les coller ici.
+                Clique sur « Récupérer la localisation » depuis l'intérieur de la salle, ou saisis les coordonnées à la main.
             </p>
 
-            <form method="POST" action="{{ route('salle.update') }}" class="space-y-4">
+            <form method="POST" action="{{ route('salle.update') }}" class="space-y-4"
+                  x-data="{
+                      lat: '{{ old('latitude', $salle?->latitude) }}',
+                      lng: '{{ old('longitude', $salle?->longitude) }}',
+                      geoBusy: false,
+                      geoMessage: '',
+                      geoError: false,
+                      locate() {
+                          if (!('geolocation' in navigator)) {
+                              this.geoError = true;
+                              this.geoMessage = 'La géolocalisation n\'est pas disponible dans ce navigateur.';
+                              return;
+                          }
+                          this.geoBusy = true;
+                          this.geoMessage = '';
+                          navigator.geolocation.getCurrentPosition(
+                              (pos) => {
+                                  this.lat = pos.coords.latitude.toFixed(7);
+                                  this.lng = pos.coords.longitude.toFixed(7);
+                                  this.geoBusy = false;
+                                  this.geoError = false;
+                                  this.geoMessage = 'Position récupérée (précision ' + Math.round(pos.coords.accuracy) + ' m). Vérifie puis enregistre.';
+                              },
+                              (err) => {
+                                  this.geoBusy = false;
+                                  this.geoError = true;
+                                  this.geoMessage = err.code === 1
+                                      ? 'Accès refusé. Autorise la localisation dans le navigateur puis réessaie.'
+                                      : err.code === 2
+                                          ? 'Position indisponible. Active le GPS et réessaie.'
+                                          : 'Délai dépassé. Place-toi près d\'une fenêtre et réessaie.';
+                              },
+                              { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+                          );
+                      },
+                  }">
                 @csrf
                 @method('PUT')
 
                 <x-champ name="nom" label="Nom" :value="$salle?->nom" required placeholder="Salle A" />
 
+                <div>
+                    <button type="button" class="bouton bouton-clair" @click="locate()" x-bind:disabled="geoBusy">
+                        <i class="ph ph-crosshair text-[18px]"></i>
+                        <span x-text="geoBusy ? 'Recherche de la position...' : 'Récupérer la localisation'">Récupérer la localisation</span>
+                    </button>
+                    <p class="mt-2 text-[12px]" x-show="geoMessage" x-text="geoMessage"
+                       x-bind:class="geoError ? 'font-semibold' : ''"></p>
+                </div>
+
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-champ name="latitude" label="Latitude" type="number" step="0.0000001" :value="$salle?->latitude" required placeholder="6.3703" />
-                    <x-champ name="longitude" label="Longitude" type="number" step="0.0000001" :value="$salle?->longitude" required placeholder="2.3912" />
+                    <x-champ name="latitude" label="Latitude" type="number" step="0.0000001" :value="$salle?->latitude" required placeholder="6.3703" x-model="lat" />
+                    <x-champ name="longitude" label="Longitude" type="number" step="0.0000001" :value="$salle?->longitude" required placeholder="2.3912" x-model="lng" />
                 </div>
 
                 <x-champ name="rayon_m" label="Rayon accepté (m)" type="number" min="5" max="500" :value="$salle?->rayon_m ?? 40" required />

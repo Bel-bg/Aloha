@@ -1,0 +1,49 @@
+# Configuration Anybuild pour le deploiement Wasmer Edge.
+# Laravel 13 (Symfony 8) a besoin de PHP 8.5 a l'execution.
+# Le build (composer install + assets Vite) tourne sous PHP 8.3 / Node,
+# l'execution sous phpix 8.5.
+load("//anybuild:serve.bzl", "build", "serve")
+load("//anybuild/tools:php.bzl", "php_config", "php_build")
+
+config = php_config(
+    schema = 1,
+    composer_enable = True,
+    composer_build_script = None,
+    php_version = "8.3.29",
+    php_architecture = "64-bit",
+    phpix = True,
+    php_public_dir = "public",
+)
+
+php_build_struct = php_build(
+    config,
+    extra_use_deps = [dep("node", "22")],
+    after_build = [
+        run(
+            "npm install --no-audit --no-fund && npm run build && rm -rf node_modules",
+            outputs = ["."],
+            group = "build",
+        ),
+    ],
+)
+
+serve(
+    config,
+    build(
+        steps = php_build_struct.steps,
+        serve_deps = [
+            dep("phpix", "8.5", architecture = "64-bit"),
+        ],
+        mounts = php_build_struct.mounts,
+        env = php_build_struct.env,
+    ),
+    name = "aloha-api",
+    provider = "php",
+    cwd = php_build_struct.app.serve_path,
+    commands = {
+        "start": "phpix -S 0.0.0.0:{} -t {}/public".format(
+            config.port,
+            php_build_struct.app.serve_path,
+        ),
+    },
+)

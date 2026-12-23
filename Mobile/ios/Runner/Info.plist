@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Aloha utilise la caméra pour scanner votre visage et les QR codes des salles.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Aloha utilise votre position pour vérifier que vous êtes dans la salle de cours lors du pointage.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

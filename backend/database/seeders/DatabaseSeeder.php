@@ -35,5 +35,7 @@ class DatabaseSeeder extends Seeder
                 'qr_token' => Salle::nouveauToken(),
             ],
         );
+
+        $this->call(EtudiantDemoSeeder::class);
     }
 }

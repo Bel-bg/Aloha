@@ -74,7 +74,7 @@ class DashboardPagesTest extends TestCase
             '/etudiants',
             '/cours',
             '/salle',
-            '/salle/qr.svg',
+            '/salle/qr-image',
             '/emploi-du-temps',
             '/presences',
             '/a-verifier',
@@ -91,19 +91,19 @@ class DashboardPagesTest extends TestCase
         }
 
         $this->actingAs($this->enseignant)
-            ->get('/exports/presences.csv')
+            ->get('/exports/presences-csv')
             ->assertOk();
 
         $this->actingAs($this->enseignant)
-            ->get('/exports/etudiants.csv')
+            ->get('/exports/etudiants-csv')
             ->assertOk();
 
         $this->actingAs($this->enseignant)
-            ->get('/exports/presences.pdf')
+            ->get('/exports/presences-pdf')
             ->assertOk();
 
         $this->actingAs($this->enseignant)
-            ->get('/salle/qr.pdf')
+            ->get('/salle/qr-pdf')
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
     }

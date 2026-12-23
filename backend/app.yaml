@@ -1,0 +1,57 @@
+kind: wasmer.io/App.v0
+name: aloha-api
+owner: beldev
+package: .
+locality:
+  regions:
+  - fr-roub1
+env:
+  APP_NAME: Aloha
+  APP_ENV: production
+  APP_DEBUG: 'false'
+  APP_URL: https://aloha-api.wasmer.app
+  APP_LOCALE: fr
+  APP_FALLBACK_LOCALE: fr
+  APP_TIMEZONE: Africa/Porto-Novo
+  DB_CONNECTION: mysql
+  DB_MYSQL_SSL: 'true'
+  SESSION_DRIVER: database
+  CACHE_STORE: database
+  QUEUE_CONNECTION: database
+  FILESYSTEM_DISK: local
+  FILESYSTEM_LOCAL_ROOT: /data
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  PRESENCE_PRECISION_MAX_M: '20'
+  PRESENCE_PRECISION_LIMITE_M: '50'
+  PRESENCE_OUVERTURE_AVANT_MIN: '15'
+  PRESENCE_SEUIL_VISAGE: '0.60'
+  PRESENCE_SEUIL_VISAGE_LIMITE: '0.50'
+  PRESENCE_SEUIL_UNICITE: '0.80'
+capabilities:
+  instaboot:
+    mode: null
+    requests:
+    - path: /api/me
+  database:
+    engine: mysql
+volumes:
+- name: storage
+  mount: /data
+scaling:
+  mode: single_concurrency
+description: API Aloha - pointage etudiant (Laravel)
+app_id: da_R8EIJtNUgLOL
+annotations:
+  anybuild.run/config:
+    composer_enable: true
+    name: out
+    php_architecture: 64-bit
+    php_framework: laravel
+    php_public_dir: public
+    phpix: true
+  anybuild.run/provider: php
+  anybuild.run/version: 0.35.0
+  wasmer.io/version: 7.6.0
+enable_email: true
+enableDatabase: true

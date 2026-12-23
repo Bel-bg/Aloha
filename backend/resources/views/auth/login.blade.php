@@ -27,7 +27,6 @@
         </label>
 
         <button type="submit" class="bouton-clair bouton w-full justify-center">
-            <i class="ph ph-sign-in text-[18px]"></i>
             Se connecter
         </button>
     </form>
