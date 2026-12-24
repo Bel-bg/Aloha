@@ -2,7 +2,7 @@
 
 Projet Laravel unique qui sert deux clients : l'application mobile Flutter des étudiants (API REST) et le dashboard web de l'enseignant, qui joue aussi le rôle d'admin.
 
-À placer dans `backend/README.md` du dépôt.
+> **État et sécurité.** Le backend et son dashboard/API sont présents dans le dépôt, mais les sections de conception ci-dessous décrivent aussi des objectifs : leur présence dans ce document ne garantit pas qu'ils sont tous implémentés. Le vecteur mobile actuel est une image 16 × 16 en niveaux de gris, pas une empreinte issue d'un modèle facial ; le client transmet `vivacite_ok: true` sans défi réel. Le jeton et le vecteur restent dans `shared_preferences` sur le téléphone. Ces contrôles biométriques ne constituent pas un niveau de sécurité prêt pour la production ; consulter aussi le README racine pour l'état réel du MVP.
 
 ## 1. Rôle du backend
 
@@ -17,8 +17,8 @@ Le serveur horodate tout. Aucune heure envoyée par le téléphone n'est utilis�
 
 | Élément | Choix |
 |---|---|
-| Langage et framework | PHP 8.2 ou plus, Laravel 11 ou plus |
-| Base de données | MySQL (à confirmer) |
+| Langage et framework actuels | PHP 8.5, Laravel 13 |
+| Base de données | SQLite par défaut en local (`.env.example`), MySQL configurable |
 | Authentification web | Laravel Breeze, stack Blade (sessions) |
 | Authentification mobile | Laravel Sanctum, jetons personnels |
 | Dashboard | Blade, Tailwind CSS, Alpine (fournis par Breeze), Vite |
@@ -26,7 +26,7 @@ Le serveur horodate tout. Aucune heure envoyée par le téléphone n'est utilis�
 | QR de la salle | `simplesoftwareio/simple-qrcode` |
 | Fuseau horaire | `Africa/Porto-Novo` |
 
-Breeze n'est plus proposé dans l'installeur `laravel new` des versions récentes, mais il s'installe toujours à la main avec Composer. Vérifie sa compatibilité avec ta version de Laravel avant de commencer.
+Le projet utilise déjà Breeze, Sanctum, Blade et Vite ; ne recrée pas un nouveau projet Laravel dans ce dossier.
 
 ## 3. Deux entrées, deux authentifications
 
@@ -42,25 +42,20 @@ Point important : la stack « API » de Breeze est conçue pour un frontend sép
 
 Les deux mondes ne se mélangent pas : un étudiant ne peut pas ouvrir le dashboard, l'enseignant n'a pas de jeton d'API.
 
-## 4. Installation de zéro
+## 4. Installation locale du dépôt existant
 
 ```bash
-composer create-project laravel/laravel backend
 cd backend
-
-composer require laravel/breeze --dev
-php artisan breeze:install blade
-
-php artisan install:api
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm install
+npm run build
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Ensuite :
-
-1. Ajouter le trait `Laravel\Sanctum\HasApiTokens` au modèle `User`.
-2. Dans `.env` : base de données, `APP_TIMEZONE=Africa/Porto-Novo`, `APP_LOCALE=fr`.
-3. Écrire les migrations (section 8), puis `php artisan migrate --seed`.
-4. Enregistrer les alias de middleware `role` et `statut` dans `bootstrap/app.php`.
-5. `npm install` puis `npm run dev` pour le dashboard.
+La configuration fournie utilise SQLite et le fuseau `Africa/Porto-Novo`. Pour le développement du frontend avec rechargement à chaud, lance `npm run dev` dans un second terminal.
 
 ### Ajustements de Breeze
 
@@ -71,7 +66,7 @@ Ensuite :
 
 ### Seeder
 
-Le `DatabaseSeeder` crée l'enseignant (nom, email, mot de passe lus depuis le `.env`) avec le rôle `enseignant` et le statut `actif`, ainsi que la salle unique. Il appelle aussi `EtudiantDemoSeeder` : compte actif FIODE Bel (matricule `10584925`, mot de passe `aloha2026`), appareil lié (`APPAREIL_DEMO_ID`, par défaut celui de l'app de bureau), 5 cours, emploi du temps du lundi au vendredi et pointages sur 10 semaines (à l'heure, en retard, à vérifier, refusés, absences). Ce seeder peut être relancé seul : `php artisan db:seed --class=EtudiantDemoSeeder`.
+Le `DatabaseSeeder` crée l'enseignant (valeurs lues depuis le `.env`) et la salle unique. Il appelle aussi `EtudiantDemoSeeder`, qui crée un jeu de démonstration local : étudiant actif, appareil lié, cinq cours, emploi du temps et historiques de pointage. Ces identifiants sont réservés au développement ; ne pas les réutiliser en production. Ce seeder peut être relancé seul : `php artisan db:seed --class=EtudiantDemoSeeder`.
 
 ## 5. Comptes, rôles et statuts
 

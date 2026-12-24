@@ -5,6 +5,8 @@ Projet de cours Flutter, ENEAM. Les étudiants pointent leur présence depuis le
 - **Étudiant** : application mobile Flutter (exclusivement).
 - **Enseignant** : dashboard web, dans le même projet Laravel que l'API. L'enseignant joue aussi le rôle d'admin.
 
+> **État réel du dépôt — 24 décembre 2026.** Les fonctionnalités décrites ci-dessous mélangent le MVP présent dans le code et les objectifs de la feuille de route. Le backend Laravel contient l'API Sanctum et le dashboard enseignant. L'app mobile comprend l'inscription/connexion, l'accueil, l'historique/statistiques et le scan QR avec position GPS. En revanche, le « vecteur visage » mobile actuel est une image 16 × 16 en niveaux de gris, pas un modèle de reconnaissance faciale ; aucun défi de vivacité n'est exécuté (l'app envoie `vivacite_ok: true`). Le jeton et le vecteur sont stockés avec `shared_preferences`, pas dans un stockage sécurisé. Ces contrôles ne constituent donc pas une authentification biométrique de production. Les fonctions avancées ci-dessous restent à développer ou à renforcer.
+
 ## Fonctionnalités
 
 ### Enseignant (dashboard Laravel)
@@ -119,15 +121,15 @@ Icônes : `phosphor_flutter`. Pas d'emojis dans l'interface.
 
 ## Stack
 
-- **Backend** : Laravel, Sanctum (authentification de l'API), Blade (dashboard), scheduler. Base MySQL (à confirmer). Fuseau `Africa/Porto-Novo`.
-- **Mobile** : Flutter, `dio`, `geolocator`, `local_auth`, `mobile_scanner`, `camera`, `google_mlkit_face_detection`, `tflite_flutter`, `flutter_secure_storage`, Riverpod ou Provider, `phosphor_flutter`, `google_fonts`.
+- **Backend actuel** : PHP 8.5+, Laravel 13, Sanctum, Blade, Vite. SQLite est configuré par défaut pour le développement local ; MySQL reste une option à configurer. Fuseau `Africa/Porto-Novo`.
+- **Mobile actuel** : Flutter/Dart, `material_ui`, `http`, `image`, `shared_preferences`, `camera`, `mobile_scanner`, `geolocator`. Les paquets prévus mais absents de `Mobile/pubspec.yaml` comprennent notamment `local_auth`, `flutter_secure_storage`, ML Kit, TFLite, Riverpod/Provider et Phosphor.
 
 ## Structure du dépôt
 
 ```
 presences/
   backend/     Laravel (API + dashboard enseignant)
-  mobile/      Flutter (app étudiant)
+  Mobile/      Flutter (app étudiant)
   docs/        Feuille de route, rapport
 ```
 
@@ -141,31 +143,77 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate --seed
-php artisan serve
+npm install
+npm run build
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Renseigner dans `.env` les accès à la base et `APP_TIMEZONE=Africa/Porto-Novo`.
+La configuration fournie utilise SQLite en local. Pour connecter un téléphone au PC via ADB, exécuter `adb reverse tcp:8000 tcp:8000`, puis compiler l'app avec `--dart-define=API_BASE_URL=http://127.0.0.1:8000/api`.
 
 ### Mobile
 
 ```bash
-cd mobile
+cd Mobile
 flutter pub get
 flutter run
 ```
 
 Renseigner l'URL de l'API dans la configuration de l'app. Les tests de position et de caméra se font sur un vrai téléphone, pas sur l'émulateur.
 
-## API prévue
+## API mobile présente dans le code
 
 | Méthode | Route | Rôle |
 |---|---|---|
 | POST | `/api/register` | Inscription étudiant (matricule, visage, appareil) |
 | POST | `/api/login` | Connexion, jeton Sanctum |
+| POST | `/api/me/visage` | Envoi du vecteur et de la photo d'enrôlement |
 | GET | `/api/me` | Profil et statut du compte |
 | GET | `/api/seances/aujourdhui` | Créneaux du jour |
 | POST | `/api/pointages` | Pointage (QR, position, score facial) |
 | GET | `/api/me/historique` | Historique et taux d'absence |
+| GET | `/api/me/statistiques` | Statistiques de présence |
+
+## Captures d'écran
+
+Captures des interfaces exécutées avec les données locales de démonstration. Les écrans prévus mais non encore implémentés ne sont pas représentés.
+
+### Application mobile
+
+| Splash | Inscription — matricule | Connexion — matricule |
+|---|---|---|
+| <img src="captures/mobile-splash.png" alt="Splash mobile Aloha" width="220"> | <img src="captures/mobile-register-matricule.png" alt="Inscription par matricule" width="220"> | <img src="captures/mobile-connexion.png" alt="Connexion par matricule" width="220"> |
+
+| Inscription — nom | Inscription — e-mail | Inscription — mot de passe |
+|---|---|---|
+| <img src="captures/mobile-register-nom.png" alt="Saisie du nom" width="220"> | <img src="captures/mobile-register-email.png" alt="Saisie de l’adresse e-mail" width="220"> | <img src="captures/mobile-register-password.png" alt="Saisie du mot de passe" width="220"> |
+
+| Connexion — mot de passe | Accueil et statistiques | Détail des cours |
+|---|---|---|
+| <img src="captures/mobile-connexion-password.png" alt="Saisie du mot de passe de connexion" width="220"> | <img src="captures/mobile-accueil.png" alt="Accueil étudiant" width="220"> | <img src="captures/mobile-details-cours.png" alt="Cours et présences d’un jour" width="220"> |
+
+| Scanner QR — sans lecture de code |
+|---|
+| <img src="captures/mobile-scan-qr.png" alt="Écran scanner QR, aucun code détecté" width="220"> |
+
+Les informations visibles sont fictives. Aucun pointage réel n’a été effectué ; l’enrôlement facial et la validation du compte ne sont pas capturés.
+
+### Dashboard enseignant
+
+| Tableau de bord | Comptes | Étudiants |
+|---|---|---|
+| <img src="captures/web-dashboard.png" alt="Tableau de bord" width="300"> | <img src="captures/web-comptes.png" alt="Comptes à valider" width="300"> | <img src="captures/web-etudiants.png" alt="Gestion des étudiants" width="300"> |
+
+| Cours | Salle et QR | Emploi du temps |
+|---|---|---|
+| <img src="captures/web-cours.png" alt="Gestion des cours" width="300"> | <img src="captures/web-salle.png" alt="Configuration de la salle" width="300"> | <img src="captures/web-emploi-du-temps.png" alt="Emploi du temps" width="300"> |
+
+| Présences | À vérifier | Pointage manuel |
+|---|---|---|
+| <img src="captures/web-presences.png" alt="Suivi des présences" width="300"> | <img src="captures/web-a-verifier.png" alt="Pointages à vérifier" width="300"> | <img src="captures/web-pointage-manuel.png" alt="Pointage manuel" width="300"> |
+
+| Anomalies | Exports | Profil enseignant |
+|---|---|---|
+| <img src="captures/web-anomalies.png" alt="Anomalies" width="300"> | <img src="captures/web-exports.png" alt="Exports" width="300"> | <img src="captures/web-profile.png" alt="Profil" width="300"> |
 
 ## Roadmap
 

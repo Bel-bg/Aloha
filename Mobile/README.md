@@ -2,7 +2,9 @@
 
 Application Flutter réservée aux étudiants : activer son compte, enrôler son visage, pointer sa présence, consulter son historique. L'enseignant n'utilise pas cette app, il passe par le dashboard web du backend.
 
-À placer dans `mobile/README.md` du dépôt. L'API est décrite dans `backend/README.md`.
+L'API et le dashboard sont décrits dans `backend/README.md`.
+
+> **Important — état du code actuel.** Ce document décrit surtout la cible fonctionnelle. Le code mobile livré réalise l'inscription/connexion, l'accueil, l'historique/statistiques, le scan QR et l'envoi de la position. Le vecteur visage est actuellement une image réduite en niveaux de gris (16 × 16), sans modèle de reconnaissance faciale ni défi de vivacité ; `vivacite_ok` est envoyé à `true`. Le jeton et le vecteur sont stockés dans `shared_preferences`, donc sans protection adaptée à des secrets. Ne pas considérer ces mécanismes comme une sécurité biométrique prête pour la production.
 
 ## 1. Rôle de l'app
 
@@ -16,6 +18,8 @@ L'app mesure et envoie. Le serveur décide. Rien de ce que dit l'app n'est cru s
 Cible : Android d'abord (téléphones d'entrée de gamme, réseau irrégulier). iOS non testé, à confirmer.
 
 ## 2. Stack
+
+Le tableau ci-dessous décrit la stack cible ; le code actuel utilise `material_ui`, `http`, `image`, `shared_preferences`, `camera`, `mobile_scanner` et `geolocator`. Les composants de sécurité et de reconnaissance faciale listés comme objectifs ne sont pas tous intégrés.
 
 | Besoin | Paquet |
 |---|---|
@@ -188,11 +192,12 @@ Puis passe l'adresse à l'app avec `--dart-define=API_BASE_URL=...` :
 
 - Émulateur Android : `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api` (`10.0.2.2` désigne le PC hôte).
 - Vrai téléphone sur le même Wi-Fi : `--dart-define=API_BASE_URL=http://ADRESSE_IP_DU_PC:8000/api` (par exemple `http://10.18.4.40:8000/api`). Vérifie l'IP avec `ip -4 addr`.
+- Vrai téléphone connecté en USB : exécute `adb reverse tcp:8000 tcp:8000`, puis utilise `--dart-define=API_BASE_URL=http://127.0.0.1:8000/api`.
 - En développement, le HTTP en clair demande `android:usesCleartextTraffic="true"` dans le manifeste. Il est déjà activé dans `android/app/src/main/AndroidManifest.xml`. Jamais en production.
 
 ### Appareil lié au compte
 
-La connexion refuse un appareil non lié au compte (`APPAREIL_NON_LIE`). Un nouveau téléphone qui s'inscrit est lié automatiquement. Pour se connecter avec le compte de démo `10584925` depuis un autre appareil, impose l'identifiant d'appareil lié par le seeder :
+La connexion refuse un appareil non lié au compte (`APPAREIL_NON_LIE`). Un nouveau téléphone qui s'inscrit est lié automatiquement. Pour tester le compte de démonstration local sur un autre appareil, impose l'identifiant lié par le seeder :
 
 ```bash
 flutter run -d android --dart-define=DEVICE_ID=aloha-6cd45ad5fba39763
@@ -212,9 +217,8 @@ iOS, si tu le cibles : `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDesc
 
 ## 10. Données et vie privée
 
-- Le jeton et l'identifiant d'appareil sont dans le stockage sécurisé, jamais dans les préférences simples.
-- Le vecteur du visage n'est jamais écrit en clair sur le téléphone ni affiché dans les logs.
-- Aucune photo n'est gardée sur le téléphone après l'envoi.
+- Dans le code actuel, le jeton et le vecteur sont stockés avec `shared_preferences` ; ce stockage n'est pas un coffre sécurisé. Remplacer cette implémentation par un stockage chiffré avant tout usage réel.
+- Le vecteur actuel est une réduction de l'image, pas une empreinte faciale fiable. L'écran d'enrôlement envoie une photo au backend ; son traitement et sa suppression doivent être vérifiés avant un déploiement.
 - Aucun journal de débogage ne contient de position, de vecteur ou de jeton.
 
 ## 11. Design
@@ -256,3 +260,23 @@ Le design vient de `DESIGN.md`, passé à Google Stitch. Dans le code :
 - [ ] Visage : enrôlement, vérification, défi de vivacité
 - [ ] Statistiques, profil, finitions du design
 - [ ] Tests sur téléphones réels, rapport
+
+## Captures disponibles
+
+Captures réalisées sur le téléphone Android connecté avec un compte et des informations fictifs. Les écrans qui nécessitent une capture caméra réelle ne sont pas montrés.
+
+| Splash | Inscription — matricule | Connexion — matricule |
+|---|---|---|
+| ![Splash mobile Aloha](../captures/mobile-splash.png) | ![Inscription par matricule](../captures/mobile-register-matricule.png) | ![Connexion par matricule](../captures/mobile-connexion.png) |
+
+| Inscription — nom | Inscription — e-mail | Inscription — mot de passe |
+|---|---|---|
+| ![Saisie du nom](../captures/mobile-register-nom.png) | ![Saisie de l’adresse e-mail](../captures/mobile-register-email.png) | ![Saisie du mot de passe](../captures/mobile-register-password.png) |
+
+| Connexion — mot de passe | Accueil et statistiques | Détail des cours |
+|---|---|---|
+| ![Saisie du mot de passe de connexion](../captures/mobile-connexion-password.png) | ![Accueil étudiant](../captures/mobile-accueil.png) | ![Cours et présences d’un jour](../captures/mobile-details-cours.png) |
+
+| Scanner QR — sans lecture de code |
+|---|
+| ![Écran scanner QR, aucun code détecté](../captures/mobile-scan-qr.png) |
